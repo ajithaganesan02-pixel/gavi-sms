@@ -1,0 +1,20 @@
+# GaviSMS Gateway — Caddy Reverse Proxy (Automatic HTTPS via Let's Encrypt)
+sms.yourdomain.com {
+	encode gzip
+
+	request_body {
+		max_size 15MB
+	}
+
+	@backend {
+		path /api/* /health /message /message/* /3rdparty/*
+	}
+
+	reverse_proxy @backend 127.0.0.1:8003 {
+		flush_interval -1
+	}
+
+	root * /var/www/gavisms_platform/frontend/dist
+	file_server
+	try_files {path} /index.html
+}
