@@ -1,0 +1,24 @@
+{
+  "name": "GaviSMS Gateway — Enterprise SMS Console",
+  "short_name": "GaviSMS",
+  "description": "Enterprise SMS Gateway, Android Bridge, Outbox Queue & Bulk SMS Console.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/icons/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

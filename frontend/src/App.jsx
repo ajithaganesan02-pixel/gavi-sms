@@ -28,6 +28,7 @@ import { ContactsPanel } from './components/ContactsPanel';
 import { ErrorState } from './components/EmptyState';
 import { GatewaySettingsPanel } from './components/GatewaySettingsPanel';
 import { InboxPanel } from './components/InboxPanel';
+import InstallAppButton from './components/InstallAppButton';
 import { LiveLogsPanel } from './components/LiveLogsPanel';
 import { LoginScreen } from './components/LoginScreen';
 import { OutboxQueuePanel } from './components/OutboxQueuePanel';
@@ -344,6 +345,7 @@ export default function App() {
           </div>
 
           <div className="topbar-actions">
+            <InstallAppButton />
             {gatewayConfig && (
               <button
                 type="button"
