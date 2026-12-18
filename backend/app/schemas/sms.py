@@ -18,6 +18,11 @@ class SmsSendRequest(BaseModel):
     scheduled_at: Optional[datetime] = None
     dispatch_immediately: bool = True
     force_sandbox: bool = False
+    message_type: str = Field(default="SMS", pattern="^(SMS|MMS)$")
+    media_urls: List[str] = Field(default_factory=list, max_length=5)
+    is_encrypted: bool = False
+    encryption_algo: Optional[str] = Field(default=None, max_length=40)
+    encryption_iv: Optional[str] = Field(default=None, max_length=128)
     metadata: Optional[Dict[str, Any]] = None
 
 
@@ -41,6 +46,11 @@ class SmsMessageResponse(BaseModel):
     scheduled_at: Optional[datetime] = None
     error_message: Optional[str] = None
     gateway_response: Optional[Dict[str, Any]] = None
+    message_type: str = "SMS"
+    media_urls: List[str] = Field(default_factory=list)
+    is_encrypted: bool = False
+    encryption_algo: Optional[str] = None
+    encryption_iv: Optional[str] = None
     source: str
     api_key_id: Optional[int] = None
     batch_id: Optional[str] = None

@@ -19,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { extractApiError, gatewayApi, smsApi, workspaceApi } from '../services/api';
+import { encryptTextAesGcm } from '../utils/cryptoUtils';
 import { PairedPhoneModal } from './PairedPhoneCard';
 import { StatusBadge } from './StatusBadge';
 
@@ -52,6 +53,10 @@ export function OverviewStats({
   const [togglingService, setTogglingService] = useState(false);
   const [starterTemplates, setStarterTemplates] = useState([]);
   const [showPhoneModal, setShowPhoneModal] = useState(false);
+  const [enableE2e, setEnableE2e] = useState(false);
+  const [e2ePassphrase, setE2ePassphrase] = useState('');
+  const [enableMms, setEnableMms] = useState(false);
+  const [mmsMediaUrl, setMmsMediaUrl] = useState('');
 
   useEffect(() => {
     if (prefillRecipient) {
@@ -94,17 +99,42 @@ export function OverviewStats({
     setSendResult(null);
     setSending(true);
     try {
+      let outgoingMessage = message;
+      let isEncrypted = false;
+      let encryptionAlgo = null;
+      let encryptionIv = null;
+
+      if (enableE2e) {
+        if (!e2ePassphrase.trim()) {
+          setSendError('Enter an E2E passphrase before sending an encrypted message.');
+          setSending(false);
+          return;
+        }
+        const enc = await encryptTextAesGcm(message, e2ePassphrase.trim());
+        outgoingMessage = enc.ciphertext;
+        isEncrypted = true;
+        encryptionAlgo = enc.algo;
+        encryptionIv = enc.iv;
+      }
+
+      const trimmedMedia = enableMms && mmsMediaUrl.trim() ? [mmsMediaUrl.trim()] : [];
       const res = await smsApi.send({
         recipient,
-        message,
+        message: outgoingMessage,
         sim_number: Number(simNumber),
         priority: Number(priority),
         device_id: targetDeviceId || null,
         dispatch_immediately: dispatchImmediately,
         force_sandbox: forceSandbox,
+        message_type: trimmedMedia.length > 0 ? 'MMS' : 'SMS',
+        media_urls: trimmedMedia,
+        is_encrypted: isEncrypted,
+        encryption_algo: encryptionAlgo,
+        encryption_iv: encryptionIv,
       });
       setSendResult(res);
       setMessage('');
+      setMmsMediaUrl('');
       onRefreshAll();
     } catch (err) {
       console.error(err);
@@ -698,6 +728,40 @@ export function OverviewStats({
                 />
                 Dispatch immediately (uncheck to place in Outbox Queue)
               </label>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={enableE2e}
+                  onChange={(e) => setEnableE2e(e.target.checked)}
+                />
+                🔒 Encrypt Payload End-to-End (AES-256-GCM)
+              </label>
+              {enableE2e && (
+                <input
+                  className="input mono"
+                  type="password"
+                  placeholder="Enter E2E shared passphrase..."
+                  value={e2ePassphrase}
+                  onChange={(e) => setE2ePassphrase(e.target.value)}
+                />
+              )}
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={enableMms}
+                  onChange={(e) => setEnableMms(e.target.checked)}
+                />
+                📎 Attach Media (Opt-in MMS)
+              </label>
+              {enableMms && (
+                <input
+                  className="input mono"
+                  type="url"
+                  placeholder="https://example.com/image.png"
+                  value={mmsMediaUrl}
+                  onChange={(e) => setMmsMediaUrl(e.target.value)}
+                />
+              )}
               {isDev && (
                 <label className="checkbox-row">
                   <input

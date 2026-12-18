@@ -33,6 +33,15 @@ def serialize_sms(sms: SmsMessage) -> Dict[str, Any]:
         except ValueError:
             gw_resp = {"raw": sms.gateway_response_json}
 
+    meta: Dict[str, Any] = {}
+    if sms.metadata_json:
+        try:
+            parsed_meta = json.loads(sms.metadata_json)
+            if isinstance(parsed_meta, dict):
+                meta = parsed_meta
+        except ValueError:
+            meta = {}
+
     return {
         "id": sms.id,
         "recipient_raw": sms.recipient_raw,
@@ -51,6 +60,11 @@ def serialize_sms(sms: SmsMessage) -> Dict[str, Any]:
         "scheduled_at": sms.scheduled_at,
         "error_message": sms.error_message,
         "gateway_response": gw_resp,
+        "message_type": str(meta.get("message_type") or "SMS"),
+        "media_urls": list(meta.get("media_urls") or []),
+        "is_encrypted": bool(meta.get("is_encrypted", False)),
+        "encryption_algo": meta.get("encryption_algo"),
+        "encryption_iv": meta.get("encryption_iv"),
         "source": sms.source,
         "api_key_id": sms.api_key_id,
         "batch_id": sms.batch_id,
@@ -74,6 +88,11 @@ async def enqueue_or_send_sms(
     scheduled_at: Optional[datetime] = None,
     dispatch_immediately: bool = True,
     force_sandbox: bool = False,
+    message_type: str = "SMS",
+    media_urls: Optional[List[str]] = None,
+    is_encrypted: bool = False,
+    encryption_algo: Optional[str] = None,
+    encryption_iv: Optional[str] = None,
     metadata: Optional[Dict[str, Any]] = None,
     source: str = "DASHBOARD",
     api_key_id: Optional[int] = None,
@@ -111,6 +130,17 @@ async def enqueue_or_send_sms(
     msg_meta = dict(metadata or {})
     if force_sandbox:
         msg_meta["force_sandbox"] = True
+    clean_media = [u.strip() for u in (media_urls or []) if u and u.strip()]
+    resolved_type = "MMS" if (message_type == "MMS" or clean_media) else "SMS"
+    if resolved_type != "SMS":
+        msg_meta["message_type"] = resolved_type
+    if clean_media:
+        msg_meta["media_urls"] = clean_media
+    if is_encrypted:
+        msg_meta["is_encrypted"] = True
+        msg_meta["encryption_algo"] = encryption_algo or "AES-256-GCM"
+        if encryption_iv:
+            msg_meta["encryption_iv"] = encryption_iv
 
     now = datetime.now(timezone.utc)
     is_due_now = (
